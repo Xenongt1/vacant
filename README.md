@@ -61,6 +61,10 @@ Students can type a request such as "a lab until 3pm". Gemini (`gemini-3.5-flash
 
 Signed-in people can report a room as quiet, some space or full from anywhere. Ashesi email runs on Microsoft, so a Google account does not prove someone is at Ashesi. These reports are therefore a hint for 20 minutes and never change the window. Only door scans do. We store a keyed hash of the Google account id, no name or email. Set `GOOGLE_CLIENT_ID`; the client secret is not used. Microsoft sign-in would let reports be limited to Ashesi accounts.
 
+## Slides
+
+[Vacant-slides.pptx](docs/Vacant-slides.pptx)
+
 ## Map
 
 `public/map.js` is drawn from OpenStreetMap building outlines (ODbL, credited on the page). Rooms are matched to buildings by name. Norton-Motulsky, STEM, E-Classroom and Bio Engineering Lab were not found there, so those rooms are listed but not placed.
