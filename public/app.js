@@ -176,8 +176,8 @@ function renderHome() {
   const usable = best && (best.state === 'free' || best.state === 'shared');
   home.best = best?.id;
   home.go.dataset.s = usable ? best.state : 'unchecked';
-  $('h2', home.go).textContent = usable ? `Go to ${best.name}` : 'No room confirmed empty yet';
-  $('p', home.go).textContent = usable ? [where(best), why(best)].filter(Boolean).join('. ') : 'Scan the sign on any door to be the first to report one';
+  $('h2', home.go).textContent = usable ? `Go to ${best.name}` : data.live ? 'No room confirmed empty yet' : 'Live check-ins are offline';
+  $('p', home.go).textContent = usable ? [where(best), why(best)].filter(Boolean).join('. ') : data.live ? 'Scan the sign on any door to be the first to report one' : 'Showing scheduled exams and known classes only. Unchecked rooms may be in use';
   home.goBtn.hidden = !usable;
 
   const groups = Object.entries(Object.groupBy(list, (r) => place(r)[0]))
@@ -236,6 +236,7 @@ function render() {
   if (!r) return app.replaceChildren(el('div', { className: 'doorpage' }, el('section', { className: 'room' }, el('h2', { textContent: 'Room not found' }))));
   if (!door) buildDoor();
   door.update(r);
+  if (!data.live) $('.why', door).textContent = 'Live check-ins are offline, so this sign cannot update the room right now';
 }
 
 async function refresh() {
@@ -247,7 +248,7 @@ async function refresh() {
     $('#live').textContent = `Updated ${clock(data.now)}`;
     render();
   } catch {
-    $('#live').textContent = data ? `Offline, last update ${clock(data.now)}` : 'Connecting';
+    $('#live').textContent = data ? `Offline, last update ${clock(data.now)}` : 'No connection, retrying';
   }
 }
 refresh();

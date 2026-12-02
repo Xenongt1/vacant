@@ -40,10 +40,20 @@ let opened;
 const store = () => (opened ??= openStore());
 
 async function snapshot(now = Date.now()) {
-  const byRoom = Object.groupBy(await (await store()).since(now - 6 * 60 * MIN), (e) => e.room);
+  // Without the database the schedule still works, and the page says check-ins are offline.
+  let events = [];
+  let live = true;
+  try {
+    events = await (await store()).since(now - 6 * 60 * MIN);
+  } catch (e) {
+    console.error('Store unavailable:', e.message);
+    live = false;
+  }
+  const byRoom = Object.groupBy(events, (e) => e.room);
   return {
     now,
     demo: DEMO,
+    live,
     ai: Boolean(geminiKey()),
     rooms: rooms.map((r) => ({
       id: r.id, name: r.name, building: r.building, kind: r.kind,
@@ -115,7 +125,12 @@ async function handle(req, res) {
       const { freeUntil } = roomStatus(timetable.filter((c) => c.room_id === room.id), [], now);
       until = Math.min(now + mins * MIN, freeUntil ?? Infinity);
     }
-    await (await store()).add({ room: room.id, device, type: b.type, at: now, until, share: b.share ? 1 : 0 });
+    try {
+      await (await store()).add({ room: room.id, device, type: b.type, at: now, until, share: b.share ? 1 : 0 });
+    } catch (e) {
+      console.error('Store unavailable:', e.message);
+      return json(res, 503, { error: 'Check-ins are offline right now, nothing was saved' });
+    }
     return json(res, 200, { ok: true, until });
   }
   if (req.method === 'POST' && url.pathname === '/api/ask') {

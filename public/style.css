@@ -32,6 +32,8 @@ button.primary{background:var(--navy);color:#fff;border-color:var(--navy)}
 .go p{color:var(--text2)}
 .go button{flex:1 1 100%}
 
+main:empty{min-height:100vh;background:var(--navy)}
+
 /* A window: four panes, lit when the room is vacant */
 .window{display:grid;grid-template-columns:1fr 1fr;gap:3px;aspect-ratio:1;padding:4px;border-radius:8px;background:var(--navy)}
 .window i{background:#33467f;border-radius:2px;transition:background-color 500ms var(--ease)}
