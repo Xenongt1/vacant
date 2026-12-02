@@ -1,0 +1,28 @@
+id,name,building,kind,seats,sample
+lib-301,301 Dadzie Seminar Room,Warren Library,study,,no
+lib-302,302 Awuah Seminar Room,Warren Library,study,,no
+apt-hall-216,Apt Hall 216,,classroom,,no
+apt-hall-217,Apt Hall 217,,classroom,,no
+bio-engineering-lab,Bio Engineering Lab,,lab,,no
+databank-foundation-hall-218,Databank Foundation Hall 218,,classroom,,no
+e-classroom,E-Classroom,,classroom,,no
+fab-lab-203,Fab Lab 203,,lab,,no
+fab-lab-303,Fab Lab 303,,lab,,no
+jackson-hall-115,Jackson Hall 115,,classroom,,no
+jackson-hall-116,Jackson Hall 116,,classroom,,no
+jackson-lab-221,Jackson Lab 221,,lab,,no
+jackson-lab-222,Jackson Lab 222,,lab,,no
+king-engineering-lab-102,King Engineering Lab 102,,lab,,no
+norton-motulsky-207a,Norton-Motulsky 207A,,classroom,,no
+norton-motulsky-207b,Norton-Motulsky 207B,,classroom,,no
+nutor-hall-100,Nutor Hall 100,,classroom,,no
+nutor-hall-115,Nutor Hall 115,,classroom,,no
+nutor-hall-216,Nutor Hall 216,,classroom,,no
+radichel-mpr,Radichel MPR,,classroom,,no
+stem-first-floor-classroom-5,Classroom 5,STEM First Floor,classroom,,no
+stem-ground-floor-classroom-3,Classroom 3,STEM Ground Floor,classroom,,no
+stem-ground-floor-classroom-4,Classroom 4,STEM Ground Floor,classroom,,no
+stem-ground-floor-engineering-lab-a,Engineering Lab A,STEM Ground Floor,lab,,no
+stem-ground-floor-engineering-lab-b,Engineering Lab B,STEM Ground Floor,lab,,no
+stem-lower-ground-floor-classroom-1,Classroom 1,STEM Lower Ground Floor,classroom,,no
+stem-lower-ground-floor-classroom-2,Classroom 2,STEM Lower Ground Floor,classroom,,no
