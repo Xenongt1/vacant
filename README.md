@@ -38,7 +38,7 @@ Keep `data/secret` (or set `ROOM_SECRET`). Changing it breaks every printed sign
 
 ## Deploy
 
-Hosted on Vercel, with events in Upstash Redis. Set `ROOM_SECRET` (the value in `data/secret`, so printed signs keep working), `GEMINI_API_KEY`, and the Redis variables `KV_REST_API_URL` and `KV_REST_API_TOKEN`. Locally, without the Redis variables, it uses SQLite.
+Hosted on Vercel, with events in Firebase Realtime Database (locked rules, only the server can read or write). Set `ROOM_SECRET` (the value in `data/secret`, so printed signs keep working), `GEMINI_API_KEY`, `FIREBASE_DB_URL` and `FIREBASE_SERVICE_ACCOUNT` (the service account JSON). Redis also works, through `KV_REST_API_URL` and `KV_REST_API_TOKEN`. Locally, with none of these, it uses SQLite.
 
 ## Room and exam data
 

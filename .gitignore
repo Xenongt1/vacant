@@ -6,3 +6,4 @@ data/*.db*
 data/secret
 data/gemini_key
 posters.html
+*adminsdk*.json
