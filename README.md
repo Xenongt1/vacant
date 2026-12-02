@@ -57,11 +57,15 @@ Rooms 301 and 302 can also be booked through the library. Those bookings are not
 
 Students can type a request such as "a lab until 3pm". Gemini (`gemini-3.5-flash-lite`, with `gemini-3.8-flash` and `gemini-3.6-flash` as fallbacks) returns matching room ids only. The server drops busy or unknown ids, and the status rules above still decide what each room shows. Put a key in `data/gemini_key` or `GEMINI_API_KEY`. Without one the search box is hidden and everything else works. The typed request and the room list are sent to Google, so nobody should type personal details.
 
+## Optional Google sign-in
+
+Signed-in people can report a room as quiet, some space or full from anywhere. Ashesi email runs on Microsoft, so a Google account does not prove someone is at Ashesi. These reports are therefore a hint for 20 minutes and never change the window. Only door scans do. We store a keyed hash of the Google account id, no name or email. Set `GOOGLE_CLIENT_ID`; the client secret is not used. Microsoft sign-in would let reports be limited to Ashesi accounts.
+
 ## Future work
 
 1. **Pilot and collect.** Every check-in, check-out and report is already stored with its room and time, under a random device id with no name. A pilot through the exam period gives the first real data
 2. **Busy-times model.** After a few weeks, show how often each room was full by hour and weekday. Start with simple averages, and only move to a trained model if it beats them on weeks it has not seen. Exam weeks need their own data. Rooms with few scans must show "not enough data", because no scans does not mean empty
-3. **Optional sign-up.** Students who opt in could get a short prompt, like "Still in Jackson 221? How full is it?", and report from their phone. Sign-up allows reminders and trust scores. It stays optional, because scanning without an account is quicker and collects less personal data
+3. **Reminders for signed-in people.** Sign-in and phone reports are built (see below), reminders are not. Students who opt in could get a short prompt, like "Still in Jackson 221? How full is it?", and report from their phone. Sign-up allows reminders and trust scores. It stays optional, because scanning without an account is quicker and collects less personal data
 4. Full class timetable by room, from the registrar or CAMU
 5. Firebase Authentication and Cloud Messaging for item 3
 6. Rotating door codes, and library bookings for 301 and 302

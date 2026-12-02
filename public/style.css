@@ -81,6 +81,9 @@ dialog::backdrop{background:rgb(12 24 66/.6)}
 .stay{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .stay button{padding:0}
 .stay button[aria-pressed=true]{background:#e3e8f8;border-color:var(--navy)}
+.report{display:grid;gap:8px;border-top:1px solid var(--line);padding-top:8px}
+.levels{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.levels button{padding:0}
 .pair{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 label{display:flex;align-items:center;gap:12px;min-height:44px}
 input[type=checkbox]{width:20px;height:20px;margin:0;accent-color:var(--navy)}

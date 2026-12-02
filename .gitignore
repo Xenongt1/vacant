@@ -7,3 +7,4 @@ data/secret
 data/gemini_key
 posters.html
 *adminsdk*.json
+client_secret*.json

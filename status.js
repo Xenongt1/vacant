@@ -13,6 +13,17 @@ const at = (now, hhmm) => {
   return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), h, m);
 };
 
+// Reports from signed-in people who may not be at the door. Shown as a hint only.
+export function crowdHint(events, now) {
+  const latest = new Map();
+  for (const e of events) if (e.type.startsWith('crowd-')) latest.set(e.device, e);
+  const fresh = [...latest.values()].filter((e) => now - e.at < SEEN_EMPTY_TTL).sort((a, b) => b.at - a.at);
+  if (!fresh.length) return null;
+  const votes = (t) => fresh.filter((e) => e.type === t).length;
+  const top = fresh.reduce((best, e) => (votes(e.type) > votes(best.type) ? e : best));
+  return { level: top.type.slice(6), count: votes(top.type), at: top.at };
+}
+
 export function classesToday(classes, now) {
   const day = DAYS[new Date(now).getUTCDay()];
   const date = new Date(now).toISOString().slice(0, 10);
@@ -47,7 +58,7 @@ export function roomStatus(classes, events, now) {
     if (s.until <= now) { ended = Math.max(ended ?? 0, s.until); stays.delete(d); }
   }
   const coming = [...heading.values()].filter((t) => now - t < HEADING_TTL).length;
-  const out = (state, reason, extra = {}) => ({ state, reason, freeUntil, nextTitle: next?.title ?? null, heading: coming, ...extra });
+  const out = (state, reason, extra = {}) => ({ state, reason, freeUntil, nextTitle: next?.title ?? null, heading: coming, crowd: crowdHint(events, now), ...extra });
 
   if (seen?.type === 'full' && now - seen.at < SEEN_FULL_TTL) return out('busy', 'seen-full', { seenAt: seen.at });
   if (stays.size) {

@@ -10,5 +10,5 @@
     { "source": "/qr.svg", "destination": "/api/index" },
     { "source": "/r/(.*)", "destination": "/index.html" }
   ],
-  "headers": [{ "source": "/(.*)", "headers": [{ "key": "Referrer-Policy", "value": "no-referrer" }] }]
+  "headers": [{ "source": "/(.*)", "headers": [{ "key": "Referrer-Policy", "value": "strict-origin" }] }]
 }

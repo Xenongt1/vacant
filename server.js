@@ -4,6 +4,7 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { extname, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import QRCode from 'qrcode';
+import { googleAccount, makeSession, readSession } from './auth.js';
 import { geminiKey, matchRooms } from './gemini.js';
 import { openStore } from './store.js';
 import { roomStatus, MIN, MAX_STAY } from './status.js';
@@ -55,6 +56,7 @@ async function snapshot(now = Date.now()) {
     demo: DEMO,
     live,
     ai: Boolean(geminiKey()),
+    googleClient: process.env.GOOGLE_CLIENT_ID || null,
     rooms: rooms.map((r) => ({
       id: r.id, name: r.name, building: r.building, kind: r.kind,
       seats: Number(r.seats) || null, sample: r.sample === 'yes',
@@ -93,31 +95,52 @@ const json = (res, code, body) => {
   res.end(JSON.stringify(body));
 };
 
-async function readBody(req) {
+async function readText(req, limit) {
   let s = '';
   for await (const chunk of req) {
     s += chunk;
-    if (s.length > 2000) throw new Error('too large');
+    if (s.length > limit) throw new Error('too large');
   }
-  return JSON.parse(s || '{}');
+  return s;
 }
+const readBody = async (req) => JSON.parse((await readText(req, 2000)) || '{}');
 
 async function handle(req, res) {
   const url = new URL(req.url, 'http://x');
+  const account = readSession(secret, /(?:^|; )session=([\w.-]+)/.exec(req.headers.cookie ?? '')?.[1]);
+  const session = (value, age) => res.appendHeader('set-cookie', `session=${value}; Path=/; Max-Age=${age}; HttpOnly; SameSite=Lax${process.env.VERCEL ? '; Secure' : ''}`);
   let device = /(?:^|; )device=([\w-]{36})/.exec(req.headers.cookie ?? '')?.[1];
   if (!device) {
     device = randomUUID();
-    res.setHeader('set-cookie', `device=${device}; Path=/; Max-Age=2592000; HttpOnly; SameSite=Lax`);
+    res.appendHeader('set-cookie', `device=${device}; Path=/; Max-Age=2592000; HttpOnly; SameSite=Lax`);
   }
 
+  if (req.method === 'POST' && url.pathname === '/api/signin') {
+    if (tooMany(req)) return json(res, 429, { error: 'Too many tries, wait a minute' });
+    try {
+      const { credential } = JSON.parse(await readText(req, 8000));
+      if (!process.env.GOOGLE_CLIENT_ID) throw new Error('Sign-in is not set up');
+      session(makeSession(secret, await googleAccount(credential, process.env.GOOGLE_CLIENT_ID)), 2592000);
+      return json(res, 200, { ok: true });
+    } catch (e) {
+      console.error('Sign-in:', e.message);
+      return json(res, 401, { error: 'Google sign-in did not work, try again' });
+    }
+  }
+  if (req.method === 'POST' && url.pathname === '/api/signout') {
+    session('', 0);
+    return json(res, 200, { ok: true });
+  }
   if (req.method === 'POST' && url.pathname === '/api/event') {
     if (tooMany(req)) return json(res, 429, { error: 'Too many updates, try again in a minute' });
     let b;
     try { b = await readBody(req); } catch { return json(res, 400, { error: 'Bad request' }); }
     const room = rooms.find((r) => r.id === b?.room);
-    if (!room || !['in', 'out', 'empty', 'full', 'heading'].includes(b.type)) return json(res, 400, { error: 'Bad request' });
+    if (!room || !['in', 'out', 'empty', 'full', 'heading', 'crowd-empty', 'crowd-some', 'crowd-full'].includes(b.type)) return json(res, 400, { error: 'Bad request' });
+    const crowd = b.type.startsWith('crowd-');
+    if (crowd && !account) return json(res, 401, { error: 'Sign in first' });
     // Everything that changes a room's status must come from the code on its door.
-    if (b.type !== 'heading' && !tokenOk(room.id, b.token)) return json(res, 403, { error: 'Scan the code on the door first' });
+    if (b.type !== 'heading' && !crowd && !tokenOk(room.id, b.token)) return json(res, 403, { error: 'Scan the code on the door first' });
     const now = Date.now();
     let until = null;
     if (b.type === 'in') {
@@ -126,7 +149,7 @@ async function handle(req, res) {
       until = Math.min(now + mins * MIN, freeUntil ?? Infinity);
     }
     try {
-      await (await store()).add({ room: room.id, device, type: b.type, at: now, until, share: b.share ? 1 : 0 });
+      await (await store()).add({ room: room.id, device: crowd ? account : device, type: b.type, at: now, until, share: b.share ? 1 : 0 });
     } catch (e) {
       console.error('Store unavailable:', e.message);
       return json(res, 503, { error: 'Check-ins are offline right now, nothing was saved' });
@@ -146,7 +169,7 @@ async function handle(req, res) {
     }
   }
   if (req.method !== 'GET') return json(res, 405, { error: 'Not allowed' });
-  if (url.pathname === '/api/rooms') return json(res, 200, await snapshot());
+  if (url.pathname === '/api/rooms') return json(res, 200, { ...(await snapshot()), signedIn: Boolean(account) });
   // Opens the home page only. Door codes are never served by the site.
   if (url.pathname === '/qr.svg' && /^[\w.-]+(:\d+)?$/.test(req.headers.host ?? '')) {
     const proto = req.headers['x-forwarded-proto'] === 'https' ? 'https' : 'http';
@@ -155,7 +178,7 @@ async function handle(req, res) {
   }
   const file = url.pathname === '/' || url.pathname.startsWith('/r/') ? 'index.html' : url.pathname.slice(1);
   if (!/^[\w-]+\.(html|css|js|woff2|svg|jpg)$/.test(file) || !existsSync(join(root, 'public', file))) return json(res, 404, { error: 'Not found' });
-  res.writeHead(200, { 'content-type': types[extname(file)], 'referrer-policy': 'no-referrer' });
+  res.writeHead(200, { 'content-type': types[extname(file)], 'referrer-policy': 'strict-origin' });
   res.end(readFileSync(join(root, 'public', file)));
 }
 export const handler = (req, res) => handle(req, res).catch((e) => {

@@ -36,3 +36,12 @@ test('dated exam blocks only its own date', () => {
   assert.equal(state([x], []), 'busy');
   assert.equal(state([{ ...x, day: '2026-12-09' }], []), 'unchecked');
 });
+test('signed-in reports are a hint and never change the window', () => {
+  for (const t of ['crowd-empty', 'crowd-some', 'crowd-full']) assert.equal(state([], [ev(t, 2)]), 'unchecked');
+  assert.equal(state([], [ev('in', 5, { until: now + MIN }), ev('crowd-empty', 1)]), 'busy');
+});
+test('crowd hint counts the latest report per account and expires', () => {
+  const crowd = (e) => roomStatus([], e, now).crowd;
+  assert.deepEqual(crowd([ev('crowd-empty', 9), ev('crowd-full', 2), ev('crowd-full', 1, { device: 'b' })]), { level: 'full', count: 2, at: now - MIN });
+  assert.equal(crowd([ev('crowd-full', 21)]), null);
+});

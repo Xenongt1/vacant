@@ -26,7 +26,9 @@ function why(r) {
     class: () => (r.approx ? `${r.title} on, end time not published` : `${r.title} until ${clock(r.until)}`),
     'no-evidence': () => (r.lastSeen ? `Last update ${ago(r.lastSeen)}` : 'No reports yet'),
   }[r.reason]();
-  return text + (r.state === 'busy' ? '' : next) + coming;
+  const says = { empty: 'quiet', some: 'some space', full: 'full' };
+  const crowd = r.crowd ? `. Reported ${says[r.crowd.level]} by ${r.crowd.count} signed-in ${r.crowd.count === 1 ? 'person' : 'people'} ${ago(r.crowd.at)}` : '';
+  return text + (r.state === 'busy' ? '' : next) + coming + crowd;
 }
 const where = (r) => [r.building, r.seats && `${r.seats} seats`].filter(Boolean).join(', ');
 
@@ -136,6 +138,16 @@ function buildHome() {
   on.onclick = () => headingThere(home.open);
   const close = el('button', { textContent: 'Close' });
   const info = panel(el('p', { textContent: 'At the door? Scan the sign to check in or report this room' }), el('div', { className: 'actions' }, on, close));
+  const levels = el('div', { className: 'levels' }, ...[['empty', 'Quiet'], ['some', 'Some space'], ['full', 'Full']].map(([k, t]) => {
+    const b = el('button', { textContent: t });
+    b.onclick = async () => { if (await send(home.open, `crowd-${k}`)) toast('Thanks, shown to others for 20 minutes'); };
+    return b;
+  }));
+  const out = el('button', { textContent: 'Sign out' });
+  out.onclick = async () => { await fetch('/api/signout', { method: 'POST' }); refresh(); };
+  const google = el('div');
+  const report = el('div', { className: 'report' }, el('h3', { textContent: 'How full is it?' }), levels, google, el('p'), out);
+  info.append(report);
   const dialog = el('dialog', {}, info);
   dialog.setAttribute('aria-label', 'Room details');
   close.onclick = () => dialog.close();
@@ -147,10 +159,37 @@ function buildHome() {
       el('li', { textContent: 'Scan it again when you leave, and the window lights up for the next person' }),
       el('li', { textContent: 'Just passing? Scan and tap empty or full' }))),
     el('div', { className: 'sign' }, el('img', { src: '/qr.svg', alt: 'QR code that opens this site' }), 'Scan to open Vacant on your phone. Each room has its own sign'));
-  home = { ask, on, go, goBtn, dialog, info, title: el('h1'), groups: el('div') };
+  home = { report, levels, google, out, ask, on, go, goBtn, dialog, info, title: el('h1'), groups: el('div') };
   app.append(
     el('section', { className: 'hero' }, el('div', { className: 'wrap' }, home.title, el('p', { textContent: 'Study rooms, classrooms and labs at Ashesi, right now' }), ask, note)),
     el('div', { className: 'wrap' }, go, filters, key, home.groups, how), dialog);
+}
+// Google's script loads only when someone opens a room on the home page, never on door pages
+let googleReady;
+function showReport() {
+  home.report.hidden = !data.googleClient;
+  if (!data.googleClient) return;
+  home.levels.hidden = home.out.hidden = !data.signedIn;
+  home.google.hidden = data.signedIn;
+  $('p', home.report).textContent = data.signedIn
+    ? 'Your report is a hint. Only a scan at the door changes the window'
+    : 'Sign in to report from your phone. We keep a scrambled id, not your name or email';
+  if (data.signedIn || googleReady) return;
+  googleReady = true;
+  const s = el('script', { src: 'https://accounts.google.com/gsi/client', async: true });
+  s.onerror = () => { googleReady = false; s.remove(); };
+  s.onload = () => {
+    google.accounts.id.initialize({
+      client_id: data.googleClient,
+      callback: async ({ credential }) => {
+        const r = await fetch('/api/signin', { method: 'POST', body: JSON.stringify({ credential }) }).catch(() => null);
+        toast(r?.ok ? 'Signed in' : 'Google sign-in did not work, try again');
+        refresh();
+      },
+    });
+    google.accounts.id.renderButton(home.google, { theme: 'outline', size: 'large', text: 'signin_with' });
+  };
+  document.head.append(s);
 }
 function tile(r) {
   let n = tiles.get(r.id);
@@ -192,6 +231,7 @@ function renderHome() {
   if (open) {
     home.info.update(open);
     home.on.hidden = open.state === 'busy';
+    showReport();
   }
 }
 
