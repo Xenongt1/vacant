@@ -1,0 +1,8 @@
+node_modules
+.vercel
+.env*
+.DS_Store
+data/*.db*
+data/secret
+data/gemini_key
+posters.html
