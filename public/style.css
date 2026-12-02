@@ -91,8 +91,16 @@ main:empty{min-height:100vh;background:var(--navy)}
 footer{padding-block:32px 48px;font-size:13px;line-height:20px;color:var(--text2);display:grid;gap:8px}
 footer a{color:inherit}
 
-dialog{border:0;border-radius:16px;padding:0;width:min(440px,calc(100% - 32px));color:var(--text)}
+dialog{border:0;border-radius:20px;padding:0;width:min(440px,calc(100% - 24px));max-width:none;max-height:calc(100dvh - 24px);margin:auto auto max(12px,env(safe-area-inset-bottom));overflow:auto;overscroll-behavior:contain;color:var(--text);translate:0 calc(100% + 24px);transition:translate 320ms var(--ease),display 320ms allow-discrete,overlay 320ms allow-discrete}
+dialog[open]{translate:0 0}
+@starting-style{dialog[open]{translate:0 calc(100% + 24px)}}
 dialog::backdrop{background:rgb(12 24 66/.6)}
+dialog .room{padding:0 20px 20px}
+dialog .top{position:relative;margin:0 -20px;padding:32px 64px 16px 20px;border-bottom:1px solid var(--line);touch-action:none;cursor:grab}
+dialog .top::before{content:"";position:absolute;top:10px;left:50%;width:40px;height:4px;margin-left:-20px;border-radius:2px;background:#d3d8e5}
+dialog .window{width:64px}
+.x{position:absolute;top:20px;right:12px;width:44px;padding:0;border:0;background:none;display:grid;place-items:center}
+.x svg{width:22px;fill:none;stroke:var(--text2);stroke-width:1.75;stroke-linecap:round}
 .room{padding:24px;display:grid;gap:16px}
 .room .top{display:flex;gap:16px;align-items:center}
 .room .window{width:88px;flex:none}
@@ -104,7 +112,7 @@ dialog::backdrop{background:rgb(12 24 66/.6)}
 .stay{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .stay button{padding:0}
 .stay button[aria-pressed=true]{background:#e3e8f8;border-color:var(--navy)}
-.report{display:grid;gap:8px;border-top:1px solid var(--line);padding-top:8px}
+.report{display:grid;gap:8px;border-top:1px solid var(--line);margin:0 -20px;padding:8px 20px 0}
 .levels{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .levels button{padding:0}
 .pair{display:grid;grid-template-columns:1fr 1fr;gap:8px}
@@ -113,8 +121,9 @@ input[type=checkbox]{width:20px;height:20px;margin:0;accent-color:var(--navy)}
 .doorpage{background:var(--navy);min-height:100vh;padding:76px 16px 32px}
 .doorpage .room{max-width:440px;margin-inline:auto;background:var(--card);border-radius:16px}
 .room h3{font-size:15px;font-weight:500;margin-top:8px}
-#toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,12px);background:var(--text);color:#fff;padding:12px 16px;border-radius:10px;opacity:0;pointer-events:none;transition:opacity 200ms var(--ease),transform 200ms var(--ease);width:max-content;max-width:calc(100% - 32px)}
+#toast{position:fixed;inset:auto auto 24px 50%;margin:0;border:0;transform:translate(-50%,12px);background:var(--text);color:#fff;padding:12px 16px;border-radius:10px;opacity:0;pointer-events:none;transition:opacity 200ms var(--ease),transform 200ms var(--ease);width:max-content;max-width:calc(100% - 32px)}
 #toast.on{opacity:1;transform:translate(-50%,0)}
+body:has(dialog[open]) #toast{inset:24px auto auto 50%}
 @media(hover:hover){button:hover{background:#eceff7}button.primary:hover{background:#22377c}.ask button:hover{background:#f2b92f}.tile[data-s=free]:hover{background:#ffecb8}.filters button[aria-pressed=true]:hover{background:#22377c}}
 @media(min-width:760px){
  .hero{padding:148px 0 112px;background-position:50% 62%}

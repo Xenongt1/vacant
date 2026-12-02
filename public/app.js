@@ -64,6 +64,8 @@ const myName = {
 
 function toast(t) {
   const n = $('#toast');
+  // Re-opening the popover keeps the message above an open sheet
+  if (n.showPopover) { if (n.matches(':popover-open')) n.hidePopover(); n.showPopover(); }
   n.textContent = t;
   n.classList.add('on');
   clearTimeout(toast.t);
@@ -97,6 +99,35 @@ function panel(...actions) {
 const headingThere = async (id) => {
   if (await send(id, 'heading')) toast('Others can see someone is on the way. This does not reserve the room');
 };
+
+// A sheet that slides up from the bottom. Close with the X, the backdrop, Escape or a swipe down on its header
+function sheet(label, body) {
+  const x = el('button', { className: 'x', type: 'button' }, svg('svg', { viewBox: '0 0 24 24', 'aria-hidden': 'true' }, svg('path', { d: 'M6 6l12 12M18 6L6 18' })));
+  x.setAttribute('aria-label', 'Close');
+  const top = $('.top', body);
+  top.append(x);
+  const d = el('dialog', {}, body);
+  d.setAttribute('aria-label', label);
+  x.onclick = () => d.close();
+  d.onclick = (e) => { if (e.target === d) d.close(); };
+  let from = null;
+  top.onpointerdown = (e) => {
+    if (e.target.closest('button')) return;
+    from = e.clientY;
+    top.setPointerCapture(e.pointerId);
+    d.style.transition = 'none';
+  };
+  top.onpointermove = (e) => { if (from !== null) d.style.translate = `0 ${Math.max(0, e.clientY - from)}px`; };
+  top.onpointerup = top.onpointercancel = (e) => {
+    if (from === null) return;
+    const far = e.type === 'pointerup' && e.clientY - from > 90;
+    from = null;
+    d.style.transition = '';
+    d.style.translate = '';
+    if (far) d.close();
+  };
+  return d;
+}
 
 // Home
 let home;
@@ -151,8 +182,7 @@ function buildHome() {
   const go = el('section', { className: 'go' }, pane(), el('div', {}, el('h2'), el('p')), goBtn);
   const on = el('button', { className: 'primary', textContent: "I'm heading there" });
   on.onclick = () => headingThere(home.open);
-  const close = el('button', { textContent: 'Close' });
-  const info = panel(el('p', { textContent: 'At the door? Scan the sign to check in or report this room' }), el('div', { className: 'actions' }, on, close));
+  const info = panel(el('p', { textContent: 'At the door? Scan the sign to check in or report this room' }));
   const levels = el('div', { className: 'levels' }, ...[['empty', 'Quiet'], ['some', 'Some space'], ['full', 'Full']].map(([k, t]) => {
     const b = el('button', { textContent: t });
     b.onclick = async () => { if (await send(home.open, `crowd-${k}`)) toast('Thanks, shown to others for 20 minutes'); };
@@ -160,14 +190,10 @@ function buildHome() {
   }));
   const google = el('div');
   const report = el('div', { className: 'report' }, el('h3', { textContent: 'How full is it?' }), levels, google, el('p'));
-  info.append(report);
-  const dialog = el('dialog', {}, info);
-  dialog.setAttribute('aria-label', 'Room details');
-  close.onclick = () => dialog.close();
-  dialog.onclick = (e) => { if (e.target === dialog) dialog.close(); };
+  const dialog = sheet('Room details', info);
   dialog.onclose = () => { home.open = null; };
   const directions = el('a', { className: 'directions', textContent: 'Walking directions in Google Maps', target: '_blank', rel: 'noopener' });
-  $('.actions', info).before(directions);
+  info.append(directions, report, on);
   const how = el('section', { className: 'how' },
     el('div', {}, el('h2', { textContent: 'The sign by the door keeps this honest' }), el('ol', {},
       el('li', { textContent: 'Scan it when you arrive and say how long you will stay' }),
@@ -213,12 +239,8 @@ function showMap(list) {
 
 function buildAccount() {
   const google = el('div');
-  const close = el('button', { textContent: 'Close' });
   const out = el('button', { textContent: 'Sign out' });
-  const d = el('dialog', {}, el('section', { className: 'room' }, el('h2'), el('p'), google, el('div', { className: 'actions' }, out, close)));
-  d.setAttribute('aria-label', 'Your account');
-  close.onclick = () => d.close();
-  d.onclick = (e) => { if (e.target === d) d.close(); };
+  const d = sheet('Your account', el('section', { className: 'room' }, el('div', { className: 'top' }, el('h2')), el('p'), google, out));
   out.onclick = async () => {
     const r = await fetch('/api/signout', { method: 'POST' }).catch(() => null);
     if (!r?.ok) return toast('No connection, try again');
