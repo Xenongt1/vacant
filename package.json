@@ -10,7 +10,8 @@
     "start": "node --disable-warning=ExperimentalWarning server.js",
     "demo": "DEMO=1 DB_FILE=:memory: node --disable-warning=ExperimentalWarning server.js",
     "test": "node --disable-warning=ExperimentalWarning --test",
-    "qr": "node scripts/qr.js"
+    "qr": "node scripts/qr.js",
+    "export": "node --disable-warning=ExperimentalWarning scripts/export_data.js"
   },
   "dependencies": {
     "qrcode": "^1.5.4"

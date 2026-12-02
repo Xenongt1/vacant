@@ -9,6 +9,9 @@ header{height:60px;display:flex;align-items:center;justify-content:space-between
 .brand{display:flex;align-items:center;gap:8px;font-size:20px;font-weight:600;color:inherit;text-decoration:none}
 .brand img{border-radius:7px;box-shadow:0 0 0 1px rgb(255 255 255/.3)}
 #live{font-size:13px}
+.right{display:flex;align-items:center;gap:12px}
+#me{min-height:36px;padding:0 12px;display:flex;align-items:center;gap:8px;font-size:14px;max-width:150px;overflow:hidden;white-space:nowrap}
+#me i{flex:none;width:22px;height:22px;border-radius:50%;background:var(--lamp);font:600 12px/22px "Instrument Sans",sans-serif;text-align:center}
 button,input{font:inherit}
 button{font-weight:500;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--text);cursor:pointer;transition:background-color 150ms var(--ease),transform 150ms var(--ease)}
 button:active{transform:scale(.98)}
@@ -49,6 +52,26 @@ main:empty{min-height:100vh;background:var(--navy)}
 .key>span{display:flex;align-items:center;gap:8px}
 .key .window{width:20px;padding:2px;gap:1px;border-radius:4px}
 .key .window i{border-radius:1px}
+.map{margin-top:24px}
+.maphead{display:flex;justify-content:space-between;align-items:center;min-height:44px}
+.maphead h2{font-size:18px;line-height:24px;font-weight:500}
+.scroll{overflow-x:auto;background:#e9ecf3;border-radius:16px}
+.map svg{display:block;width:100%;min-width:760px}
+.map .path{fill:none;stroke:#fff;stroke-width:2.5;stroke-linejoin:round}
+.map .other{fill:#d3d8e5}
+.spot{cursor:pointer;outline:0}
+.spot path{fill:#fff;stroke:#8e98b5;stroke-width:.6}
+.spot text{font-size:5px;font-weight:600;text-anchor:middle;fill:var(--text);pointer-events:none;paint-order:stroke;stroke:#fff;stroke-width:1.2px}
+.spot[data-s=free] path{fill:var(--lamp);stroke:#b98612}
+.spot[data-s=free] text{stroke:var(--lamp)}
+.spot[data-s=shared] path{fill:#ffe5a3;stroke:#b98612}
+.spot[data-s=shared] text{stroke:#ffe5a3}
+.spot[data-s=busy] path{fill:#33467f;stroke:var(--navy)}
+.spot[data-s=busy] text{fill:#fff;stroke:#33467f}
+.spot[data-s=none]{opacity:.5}
+.spot[aria-pressed=true] path,.spot:focus-visible path{stroke:#3f6df0;stroke-width:1.8}
+.credit{margin-top:8px;font-size:13px;line-height:20px;color:var(--text2)}
+.credit a,.directions{color:inherit}
 .group{margin-top:32px}
 .group h2{display:flex;justify-content:space-between;font-size:18px;line-height:24px;font-weight:500;margin-bottom:12px}
 .group h2 span{font-size:14px;font-weight:400;color:var(--text2)}

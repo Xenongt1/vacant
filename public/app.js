@@ -1,3 +1,5 @@
+import campus from '/map.js';
+
 const $ = (s, r = document) => r.querySelector(s);
 const el = (tag, props = {}, ...kids) => {
   const n = Object.assign(document.createElement(tag), props);
@@ -46,6 +48,19 @@ function place(r) {
   const p = PREFIXES.find((x) => r.name.startsWith(x));
   return p ? [p, r.name.slice(p.length).trim()] : ['Other rooms', r.name];
 }
+
+const spot = (r) => campus.places.find((p) => r.building === p.name || r.name.startsWith(p.name));
+const svg = (tag, attrs = {}, ...kids) => {
+  const n = document.createElementNS('http://www.w3.org/2000/svg', tag);
+  for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v);
+  n.append(...kids);
+  return n;
+};
+// The name stays in this browser. The server only ever keeps a scrambled id
+const myName = {
+  get: () => { try { return localStorage.getItem('name') || ''; } catch { return ''; } },
+  set: (v) => { try { v ? localStorage.setItem('name', v) : localStorage.removeItem('name'); } catch { /* private mode */ } },
+};
 
 function toast(t) {
   const n = $('#toast');
@@ -143,53 +158,132 @@ function buildHome() {
     b.onclick = async () => { if (await send(home.open, `crowd-${k}`)) toast('Thanks, shown to others for 20 minutes'); };
     return b;
   }));
-  const out = el('button', { textContent: 'Sign out' });
-  out.onclick = async () => { await fetch('/api/signout', { method: 'POST' }); refresh(); };
   const google = el('div');
-  const report = el('div', { className: 'report' }, el('h3', { textContent: 'How full is it?' }), levels, google, el('p'), out);
+  const report = el('div', { className: 'report' }, el('h3', { textContent: 'How full is it?' }), levels, google, el('p'));
   info.append(report);
   const dialog = el('dialog', {}, info);
   dialog.setAttribute('aria-label', 'Room details');
   close.onclick = () => dialog.close();
   dialog.onclick = (e) => { if (e.target === dialog) dialog.close(); };
   dialog.onclose = () => { home.open = null; };
+  const directions = el('a', { className: 'directions', textContent: 'Walking directions in Google Maps', target: '_blank', rel: 'noopener' });
+  $('.actions', info).before(directions);
   const how = el('section', { className: 'how' },
     el('div', {}, el('h2', { textContent: 'The sign by the door keeps this honest' }), el('ol', {},
       el('li', { textContent: 'Scan it when you arrive and say how long you will stay' }),
       el('li', { textContent: 'Scan it again when you leave, and the window lights up for the next person' }),
       el('li', { textContent: 'Just passing? Scan and tap empty or full' }))),
     el('div', { className: 'sign' }, el('img', { src: '/qr.svg', alt: 'QR code that opens this site' }), 'Scan to open Vacant on your phone. Each room has its own sign'));
-  home = { report, levels, google, out, ask, on, go, goBtn, dialog, info, title: el('h1'), groups: el('div') };
+  home = { report, levels, google, directions, map: buildMap(), account: buildAccount(), ask, on, go, goBtn, dialog, info, title: el('h1'), groups: el('div') };
   app.append(
     el('section', { className: 'hero' }, el('div', { className: 'wrap' }, home.title, el('p', { textContent: 'Study rooms, classrooms and labs at Ashesi, right now' }), ask, note)),
-    el('div', { className: 'wrap' }, go, filters, key, home.groups, how), dialog);
+    el('div', { className: 'wrap' }, go, filters, key, home.map, home.groups, how), dialog, home.account);
 }
-// Google's script loads only when someone opens a room on the home page, never on door pages
-let googleReady;
+function buildMap() {
+  const [w, h] = campus.size;
+  const root = svg('svg', { viewBox: `0 0 ${w} ${h}`, role: 'group', 'aria-label': 'Campus map' },
+    ...campus.paths.map((d) => svg('path', { d, class: 'path' })), ...campus.other.map((d) => svg('path', { d, class: 'other' })));
+  for (const p of campus.places) {
+    const words = p.name.replace('Foundation ', '').split(' ');
+    const lines = words.length > 2 ? [words[0], words.slice(1).join(' ')] : words;
+    const g = svg('g', { class: 'spot', tabindex: 0, role: 'button' }, svg('path', { d: p.d }),
+      ...lines.map((t, i) => { const n = svg('text', { x: p.x, y: p.y + i * 6 - (lines.length - 1) * 3 + 2 }); n.textContent = t; return n; }));
+    g.dataset.name = p.name;
+    g.onclick = () => { home.building = home.building === p.name ? null : p.name; render(); };
+    g.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); g.onclick(); } };
+    root.append(g);
+  }
+  const all = el('button', { textContent: 'Show all buildings' });
+  all.onclick = () => { home.building = null; render(); };
+  const credit = el('p', { className: 'credit' }, el('span'), el('a', { href: 'https://www.openstreetmap.org/copyright', textContent: 'Map data © OpenStreetMap contributors' }));
+  return el('section', { className: 'map' }, el('div', { className: 'maphead' }, el('h2', { textContent: 'Campus map' }), all), el('div', { className: 'scroll' }, root), credit);
+}
+function showMap(list) {
+  for (const g of home.map.querySelectorAll('.spot')) {
+    const rs = list.filter((r) => spot(r)?.name === g.dataset.name);
+    const free = rs.filter((r) => r.state === 'free').length;
+    g.dataset.s = !rs.length ? 'none' : rs.map((r) => r.state).sort((a, b) => ORDER[a] - ORDER[b])[0];
+    g.setAttribute('aria-pressed', home.building === g.dataset.name);
+    g.setAttribute('aria-label', `${g.dataset.name}, ${free} of ${rs.length} vacant`);
+  }
+  $('.maphead button', home.map).hidden = !home.building;
+  const lost = list.filter((r) => !spot(r)).length;
+  $('.credit span', home.map).textContent = lost ? `${lost} ${lost === 1 ? 'room is' : 'rooms are'} not on the map yet. ` : '';
+}
+
+function buildAccount() {
+  const google = el('div');
+  const close = el('button', { textContent: 'Close' });
+  const out = el('button', { textContent: 'Sign out' });
+  const d = el('dialog', {}, el('section', { className: 'room' }, el('h2'), el('p'), google, el('div', { className: 'actions' }, out, close)));
+  d.setAttribute('aria-label', 'Your account');
+  close.onclick = () => d.close();
+  d.onclick = (e) => { if (e.target === d) d.close(); };
+  out.onclick = async () => {
+    const r = await fetch('/api/signout', { method: 'POST' }).catch(() => null);
+    if (!r?.ok) return toast('No connection, try again');
+    myName.set('');
+    d.close();
+    refresh();
+  };
+  Object.assign(d, { google, out });
+  $('#me').onclick = () => { d.showModal(); if (!data.signedIn) googleButton(google); };
+  return d;
+}
+function showAccount() {
+  const me = $('#me');
+  me.hidden = !data.googleClient;
+  const name = data.signedIn ? myName.get() : '';
+  const label = data.signedIn ? name || 'Signed in' : 'Sign in';
+  if (me.dataset.label !== label) {
+    me.dataset.label = label;
+    me.replaceChildren(...(data.signedIn ? [el('i', { textContent: (name || 'S')[0].toUpperCase() })] : []), label);
+  }
+  $('h2', home.account).textContent = data.signedIn ? (name ? `Signed in as ${name}` : 'You are signed in') : 'Sign in';
+  $('p', home.account).textContent = data.signedIn
+    ? 'Open any room to say how full it is. Your name stays in this browser'
+    : 'Optional. Sign in to say how full a room is from anywhere. Our server keeps a scrambled id, not your name or email';
+  home.account.google.hidden = data.signedIn;
+  home.account.out.hidden = !data.signedIn;
+}
+
+// Google's script loads only when someone opens a room or the account box on the home page, never on door pages
+let googleScript;
+function googleButton(node) {
+  if (node.dataset.ready) return;
+  node.dataset.ready = '1';
+  googleScript ??= new Promise((ok, fail) => {
+    const s = el('script', { src: 'https://accounts.google.com/gsi/client', async: true });
+    s.onload = () => {
+      google.accounts.id.initialize({ client_id: data.googleClient, callback: signedIn });
+      ok();
+    };
+    s.onerror = () => { s.remove(); googleScript = null; fail(); };
+    document.head.append(s);
+  });
+  googleScript.then(() => google.accounts.id.renderButton(node, { theme: 'outline', size: 'large', text: 'signin_with' }), () => { delete node.dataset.ready; });
+}
+async function signedIn({ credential }) {
+  const r = await fetch('/api/signin', { method: 'POST', body: JSON.stringify({ credential }) }).catch(() => null);
+  if (!r?.ok) return toast('Google sign-in did not work, try again');
+  try {
+    const part = atob(credential.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'));
+    const c = JSON.parse(new TextDecoder().decode(Uint8Array.from(part, (x) => x.charCodeAt(0))));
+    myName.set(c.given_name || c.name || '');
+  } catch { /* the name is only for show */ }
+  home.account.close();
+  toast('Signed in');
+  refresh();
+}
 function showReport() {
   home.report.hidden = !data.googleClient;
   if (!data.googleClient) return;
-  home.levels.hidden = home.out.hidden = !data.signedIn;
+  home.levels.hidden = !data.signedIn;
   home.google.hidden = data.signedIn;
   $('p', home.report).textContent = data.signedIn
     ? 'Your report is a hint. Only a scan at the door changes the window'
     : 'Sign in to report from your phone. We keep a scrambled id, not your name or email';
-  if (data.signedIn || googleReady) return;
-  googleReady = true;
-  const s = el('script', { src: 'https://accounts.google.com/gsi/client', async: true });
-  s.onerror = () => { googleReady = false; s.remove(); };
-  s.onload = () => {
-    google.accounts.id.initialize({
-      client_id: data.googleClient,
-      callback: async ({ credential }) => {
-        const r = await fetch('/api/signin', { method: 'POST', body: JSON.stringify({ credential }) }).catch(() => null);
-        toast(r?.ok ? 'Signed in' : 'Google sign-in did not work, try again');
-        refresh();
-      },
-    });
-    google.accounts.id.renderButton(home.google, { theme: 'outline', size: 'large', text: 'signin_with' });
-  };
-  document.head.append(s);
+  if (!data.signedIn) googleButton(home.google);
 }
 function tile(r) {
   let n = tiles.get(r.id);
@@ -219,7 +313,10 @@ function renderHome() {
   $('p', home.go).textContent = usable ? [where(best), why(best)].filter(Boolean).join('. ') : data.live ? 'Scan the sign on any door to be the first to report one' : 'Showing scheduled exams and known classes only. Unchecked rooms may be in use';
   home.goBtn.hidden = !usable;
 
-  const groups = Object.entries(Object.groupBy(list, (r) => place(r)[0]))
+  showMap(list);
+  showAccount();
+  const shown = home.building ? list.filter((r) => spot(r)?.name === home.building) : list;
+  const groups = Object.entries(Object.groupBy(shown, (r) => place(r)[0]))
     .map(([name, rs]) => ({ name, rs, free: rs.filter((r) => r.state === 'free').length }))
     .sort((a, b) => (a.name === 'Other rooms') - (b.name === 'Other rooms') || b.free - a.free);
   const focus = document.activeElement;
@@ -231,6 +328,9 @@ function renderHome() {
   if (open) {
     home.info.update(open);
     home.on.hidden = open.state === 'busy';
+    const p = spot(open);
+    home.directions.hidden = !p;
+    if (p) home.directions.href = `https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lon}&travelmode=walking`;
     showReport();
   }
 }
