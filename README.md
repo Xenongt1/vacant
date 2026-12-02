@@ -73,7 +73,7 @@ Every check-in and report is stored and never deleted by the app. `npm run expor
 
 1. **Pilot and collect.** Every check-in, check-out and report is already stored with its room and time, under a random device id with no name. A pilot through the exam period gives the first real data
 2. **Busy-times model.** After a few weeks, show how often each room was full by hour and weekday. Start with simple averages, and only move to a trained model if it beats them on weeks it has not seen. Exam weeks need their own data. Rooms with few scans must show "not enough data", because no scans does not mean empty
-3. **Reminders for signed-in people.** Sign-in and phone reports are built (see below), reminders are not. Students who opt in could get a short prompt, like "Still in Jackson 221? How full is it?", and report from their phone. Sign-up allows reminders and trust scores. It stays optional, because scanning without an account is quicker and collects less personal data
+3. **Installable app (PWA) with reminders.** Let people add Vacant to their home screen and opt in to "Are you still in the room?" notifications, for example through Firebase Cloud Messaging. iPhones only allow web notifications from sites added to the home screen. Sign-in and phone reports are built (see below), the PWA and reminders are not. Students who opt in could get a short prompt, like "Still in Jackson 221? How full is it?", and report from their phone. Sign-up allows reminders and trust scores. It stays optional, because scanning without an account is quicker and collects less personal data
 4. Full class timetable by room, from the registrar or CAMU
 5. Firebase Authentication and Cloud Messaging for item 3
 6. Rotating door codes, and library bookings for 301 and 302
